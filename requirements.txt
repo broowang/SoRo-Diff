@@ -1,0 +1,5 @@
+# Core dependencies; CUDA PyTorch installation must match your machine.
+# Validated locally with torch 2.5.1+cu121, numpy 2.4.4, scipy 1.17.1.
+torch>=2.5,<3
+numpy>=1.26,<3
+scipy>=1.11,<2

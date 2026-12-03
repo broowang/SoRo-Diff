@@ -1,0 +1,26 @@
+{
+  "seed": 306,
+  "rng_seeds": {
+    "index": 30601,
+    "time": 30602,
+    "noise": 30603,
+    "geometry": 30604
+  },
+  "lr": 0.0002,
+  "weight_decay": 0.0001,
+  "max_updates": 30000,
+  "loss_weights": {
+    "surface": 0.1,
+    "wall": 0.1,
+    "geom": 0.56954840168666
+  },
+  "t_min_mm": 1.0263227490469131,
+  "selection": "min mean(L_param+0.1*L_surface) over fixed8x5x2 noisy EMA recoveries; strict improvement; ties earlier",
+  "startup_RAM_GiB": 2.0,
+  "runtime_RAM_reserve_GiB": 0.5,
+  "required_intermediate_steps": [
+    10000,
+    20000,
+    30000
+  ]
+}
