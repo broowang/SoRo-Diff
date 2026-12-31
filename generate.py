@@ -32,6 +32,7 @@ def main():
     p.add_argument('--output', required=True, type=Path)
     p.add_argument('--noise', type=Path, help='Saved inner/outer float32 arrays; use for exact-input comparisons')
     p.add_argument('--seed', type=int, default=306400)
+    p.add_argument('--weights', choices=['ema','model'], default='ema', help='Use model for physics fine-tuning checkpoints')
     p.add_argument('--device', choices=['cpu','cuda'], default='cuda')
     args=p.parse_args()
     if not np.isfinite(args.target).all(): p.error('Target must be finite, in mm.')
@@ -46,12 +47,13 @@ def main():
     state=torch.load(args.checkpoint,map_location='cpu',weights_only=False)
     if state.get('normalizer_and_mask_sha256') not in (None,sha(args.normalizer)):
         p.error('Checkpoint normalizer hash does not match.')
+    if args.weights not in state: p.error('Missing weight key: '+args.weights+' (check --weights)')
     model=Denoiser(streams).to(args.device)
     for w in WALLS:
         for k in ('features','mask'):
-            if not torch.equal(state['ema'][w+'_'+k].cpu(),streams[w][k].cpu()):
+            if not torch.equal(state[args.weights][w+'_'+k].cpu(),streams[w][k].cpu()):
                 p.error('Checkpoint features/mask do not match normalizer: '+w)
-    model.load_state_dict(state['ema']); model.eval()
+    model.load_state_dict(state[args.weights]); model.eval()
     condition=torch.tensor((np.asarray(args.target)-stats['d_mean'])/stats['d_scale'],device=args.device,dtype=torch.float32)[None]
     with torch.no_grad():
         if args.noise:
@@ -65,7 +67,7 @@ def main():
     args.output.mkdir(parents=True)
     np.savez_compressed(args.output/'controls.npz',**{w+'_control_points':v for w,v in controls.items()})
     np.savez_compressed(args.output/'raw_generation.npz',**{'z_'+w:v for w,v in z.items()},**{'initial_'+w:v for w,v in initial.items()})
-    record={'target_mm':args.target,'checkpoint_step':state.get('step'),'weight_key':'ema',
+    record={'target_mm':args.target,'checkpoint_step':state.get('step'),'weight_key':args.weights,
             'checkpoint_sha256':sha(args.checkpoint),'normalizer_sha256':sha(args.normalizer),
             'noise_sha256':sha(args.noise) if args.noise else None,'seed':None if args.noise else args.seed,
             'DDIM_steps':50,'eta':0,'post_generation_repair':False,'geometry_status':'not_checked',
