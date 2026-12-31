@@ -1,0 +1,6 @@
+# Windows CPU environment. Install a compatible TorchFEA 1.1.2 build separately.
+-r requirements.txt
+gmsh==4.15.2
+pypardiso==0.4.7
+psutil>=5.9
+matplotlib>=3.8
